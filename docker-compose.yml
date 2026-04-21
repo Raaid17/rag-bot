@@ -1,0 +1,17 @@
+services:
+  rag-bot:
+    image: rag-bot:latest
+    container_name: rag-bot
+    restart: unless-stopped
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - HF_HUB_OFFLINE=1
+    ports:
+      - "8080:8000"
+    volumes:
+      - /opt/rag-bot/docs:/app/docs
+      - chroma_db:/app/chroma_db
+
+volumes:
+  chroma_db:
