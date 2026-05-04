@@ -2,6 +2,7 @@ services:
   rag-bot:
     build: .
     image: rag-bot:latest
+    pull_policy: build
     container_name: rag-bot
     restart: unless-stopped
     environment:
