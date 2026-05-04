@@ -1,10 +1,12 @@
 services:
   rag-bot:
+    build: .
     image: rag-bot:latest
     container_name: rag-bot
     restart: unless-stopped
     environment:
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
       - HF_HUB_OFFLINE=1
     ports:

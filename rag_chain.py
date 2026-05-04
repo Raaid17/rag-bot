@@ -2,7 +2,7 @@ import os
 import re
 from pathlib import Path
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
+from langchain_openai import ChatOpenAI
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
@@ -101,9 +101,10 @@ def build_rag_chain():
 
         return docs
 
-    llm = ChatAnthropic(
-        model="claude-haiku-4-5-20251001",
-        api_key=os.getenv("ANTHROPIC_API_KEY"),
+    llm = ChatOpenAI(
+        model=os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
+        api_key=os.getenv("OPENROUTER_API_KEY"),
+        base_url="https://openrouter.ai/api/v1",
     )
 
     prompt = ChatPromptTemplate.from_template(PROMPT_TEMPLATE)
