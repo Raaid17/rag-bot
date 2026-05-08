@@ -92,6 +92,28 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             font-size: 0.78rem;
             font-weight: 500;
         }}
+        .progress-wrap {{
+            margin-top: 14px;
+            background: #e9ecef;
+            border-radius: 6px;
+            height: 10px;
+            display: none;
+            overflow: hidden;
+        }}
+        .progress-bar {{
+            height: 100%;
+            width: 0%;
+            background: #0088cc;
+            border-radius: 6px;
+            transition: width 0.2s ease;
+        }}
+        .progress-label {{
+            margin-top: 6px;
+            font-size: 0.82rem;
+            color: #555;
+            display: none;
+            text-align: right;
+        }}
     </style>
 </head>
 <body>
@@ -107,6 +129,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             <input type="file" id="fileInput" accept=".pdf">
             <div id="fileName"></div>
         </div>
+        <div class="progress-wrap" id="progressWrap">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-label" id="progressLabel"></div>
         <div id="status" class="status"></div>
     </div>
 
@@ -139,28 +165,63 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         uploadFile(file);
     }}
 
-    async function uploadFile(file) {{
+    function uploadFile(file) {{
+        const progressWrap = document.getElementById('progressWrap');
+        const progressBar = document.getElementById('progressBar');
+        const progressLabel = document.getElementById('progressLabel');
+
         statusEl.className = 'status info';
         statusEl.textContent = 'Uploading ' + file.name + '...';
+        progressWrap.style.display = 'block';
+        progressLabel.style.display = 'block';
+        progressBar.style.width = '0%';
 
         const formData = new FormData();
         formData.append('file', file);
 
-        try {{
-            const res = await fetch('/upload', {{ method: 'POST', body: formData }});
-            const data = await res.json();
-            if (res.ok) {{
+        const xhr = new XMLHttpRequest();
+
+        xhr.upload.addEventListener('progress', e => {{
+            if (e.lengthComputable) {{
+                const pct = Math.round((e.loaded / e.total) * 100);
+                const loaded = (e.loaded / 1024 / 1024).toFixed(1);
+                const total = (e.total / 1024 / 1024).toFixed(1);
+                progressBar.style.width = pct + '%';
+                progressLabel.textContent = loaded + ' MB / ' + total + ' MB (' + pct + '%)';
+            }}
+        }});
+
+        xhr.upload.addEventListener('load', () => {{
+            progressBar.style.width = '100%';
+            progressLabel.textContent = 'Upload complete. Ingesting into knowledge base...';
+            statusEl.textContent = 'Upload complete. Ingesting into knowledge base — this may take a few minutes for large files...';
+        }});
+
+        xhr.addEventListener('load', () => {{
+            const data = JSON.parse(xhr.responseText);
+            if (xhr.status >= 200 && xhr.status < 300) {{
+                progressWrap.style.display = 'none';
+                progressLabel.style.display = 'none';
                 statusEl.className = 'status success';
                 statusEl.textContent = data.message;
                 setTimeout(() => location.reload(), 2500);
             }} else {{
+                progressWrap.style.display = 'none';
+                progressLabel.style.display = 'none';
                 statusEl.className = 'status error';
-                statusEl.textContent = data.detail;
+                statusEl.textContent = data.detail || 'Upload failed.';
             }}
-        }} catch (err) {{
+        }});
+
+        xhr.addEventListener('error', () => {{
+            progressWrap.style.display = 'none';
+            progressLabel.style.display = 'none';
             statusEl.className = 'status error';
             statusEl.textContent = 'Upload failed. Please try again.';
-        }}
+        }});
+
+        xhr.open('POST', '/upload');
+        xhr.send(formData);
     }}
 </script>
 </body>
